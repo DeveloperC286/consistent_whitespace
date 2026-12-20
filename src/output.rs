@@ -7,7 +7,8 @@ pub enum Output {
     /// Auto-detect GitHub Actions via the GITHUB_ACTIONS environment variable,
     /// using the GitHub Actions format when detected and the pretty format otherwise.
     Default,
-    /// Force a human readable, colourised output format.
+    /// Force a human readable output format, colourised when standard output is a terminal
+    /// and the NO_COLOR environment variable is unset or empty.
     Pretty,
     /// Force the GitHub Actions workflow command output format.
     #[value(name = "github")]

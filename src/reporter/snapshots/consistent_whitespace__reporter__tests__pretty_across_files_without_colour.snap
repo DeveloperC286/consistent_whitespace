@@ -1,0 +1,9 @@
+---
+source: src/reporter/tests.rs
+expression: output
+---
+Files have inconsistent whitespace across the codebase:
+  X src/tabs.txt: Uses different whitespace than other files
+  X src/mixed.txt: Uses different whitespace than other files
+
+All files must use the same whitespace type (spaces or tabs) for consistency.

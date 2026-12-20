@@ -92,6 +92,18 @@ def assert_output_is_pretty_format(context):
         f"Standard output = {result.stdout.encode()}.\n"
 
 
+@then('the output contains no colour codes.')
+def assert_output_contains_no_colour_codes(context):
+    # When
+    result = execute_consistent_whitespace(context)
+
+    # Then
+    assert_command_unsuccessful(result)
+    assert result.stdout != "", "Expected standard output to be non-empty.\n"
+    assert "\x1b" not in result.stdout, "Expected standard output to not contain ANSI escape codes.\n" + \
+        f"Standard output = {result.stdout.encode()}.\n"
+
+
 @then('the output is not empty.')
 def assert_output_is_not_empty(context):
     # When

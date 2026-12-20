@@ -1,4 +1,6 @@
+use std::ffi::OsString;
 use std::fmt::Write;
+use std::io::IsTerminal;
 
 use crate::ConsistencyMode;
 use crate::evaluator::{ConsistentWhitespaceErrors, Format};
@@ -6,20 +8,62 @@ use crate::evaluator::{ConsistentWhitespaceErrors, Format};
 const RED_BOLD: &str = "\x1b[1;31m";
 const RESET: &str = "\x1b[0m";
 
-pub(super) fn report(errors: &ConsistentWhitespaceErrors, mode: &ConsistencyMode) -> String {
-    match mode {
-        ConsistencyMode::WithinFiles => report_within_files(errors),
-        ConsistencyMode::AcrossFiles => report_across_files(errors),
+/// The escape sequences used to style the output, empty when colour is disabled.
+struct Style {
+    red_bold: &'static str,
+    reset: &'static str,
+}
+
+impl Style {
+    fn new(colour: bool) -> Self {
+        if colour {
+            Style {
+                red_bold: RED_BOLD,
+                reset: RESET,
+            }
+        } else {
+            Style {
+                red_bold: "",
+                reset: "",
+            }
+        }
     }
 }
 
-fn report_within_files(errors: &ConsistentWhitespaceErrors) -> String {
+/// Whether the pretty output should be colourised, only when standard output is a terminal and the NO_COLOR
+/// environment variable is unset or empty (https://no-color.org).
+pub(super) fn colour_enabled() -> bool {
+    should_colour(
+        std::env::var_os("NO_COLOR"),
+        std::io::stdout().is_terminal(),
+    )
+}
+
+pub(super) fn should_colour(no_color: Option<OsString>, stdout_is_terminal: bool) -> bool {
+    stdout_is_terminal && no_color.is_none_or(|value| value.is_empty())
+}
+
+pub(super) fn report(
+    errors: &ConsistentWhitespaceErrors,
+    mode: &ConsistencyMode,
+    colour: bool,
+) -> String {
+    let style = Style::new(colour);
+
+    match mode {
+        ConsistencyMode::WithinFiles => report_within_files(errors, &style),
+        ConsistencyMode::AcrossFiles => report_across_files(errors, &style),
+    }
+}
+
+fn report_within_files(errors: &ConsistentWhitespaceErrors, style: &Style) -> String {
+    let Style { red_bold, reset } = style;
     let mut output = String::new();
 
     for error in &errors.errors {
         let _ = writeln!(
             output,
-            "{RED_BOLD}X{RESET} {} - Inconsistent Formatting",
+            "{red_bold}X{reset} {} - Inconsistent Formatting",
             error.path.display()
         );
 
@@ -36,14 +80,15 @@ fn report_within_files(errors: &ConsistentWhitespaceErrors) -> String {
     let total_linting_errors: usize = errors.errors.iter().map(|error| error.lines.len()).sum();
     let _ = writeln!(
         output,
-        "{RED_BOLD}X{RESET} Found {total_linting_errors} separate linting errors across {} files.",
+        "{red_bold}X{reset} Found {total_linting_errors} separate linting errors across {} files.",
         errors.errors.len()
     );
 
     output
 }
 
-fn report_across_files(errors: &ConsistentWhitespaceErrors) -> String {
+fn report_across_files(errors: &ConsistentWhitespaceErrors, style: &Style) -> String {
+    let Style { red_bold, reset } = style;
     let mut output = String::new();
 
     let _ = writeln!(
@@ -53,7 +98,7 @@ fn report_across_files(errors: &ConsistentWhitespaceErrors) -> String {
     for error in &errors.errors {
         let _ = writeln!(
             output,
-            "  {RED_BOLD}X{RESET} {}: Uses different whitespace than other files",
+            "  {red_bold}X{reset} {}: Uses different whitespace than other files",
             error.path.display()
         );
     }

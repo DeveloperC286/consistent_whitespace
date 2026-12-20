@@ -12,7 +12,7 @@ pub fn report(
 ) -> Option<String> {
     match output.resolve() {
         ResolvedOutput::Quiet => None,
-        ResolvedOutput::Pretty => Some(pretty::report(errors, mode)),
+        ResolvedOutput::Pretty => Some(pretty::report(errors, mode, pretty::colour_enabled())),
         ResolvedOutput::GitHub => Some(github::report(errors, mode)),
     }
 }

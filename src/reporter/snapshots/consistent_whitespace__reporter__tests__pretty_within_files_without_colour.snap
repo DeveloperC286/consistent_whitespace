@@ -1,0 +1,9 @@
+---
+source: src/reporter/tests.rs
+expression: output
+---
+X src/main.rs - Inconsistent Formatting
+    line 1: None
+    line 2: Spaces
+    line 3: Tabs
+X Found 3 separate linting errors across 1 files.
